@@ -4,6 +4,8 @@ Guidance for agents working on telegrind v3.
 
 telegrind is a multi-user Telegram log: Python stores every message in SQLite the moment it arrives, and a headless Claude Code agent (run through the `televibe` library) derives facts from the log and answers questions. `SPEC.md` is the law: when code and spec disagree, the spec wins or is amended first. Requirements are cited as `REQ-*` in docstrings and tests.
 
+`docs/domain.md` is the short domain model: the terms, their states, and the rules with the test that holds each. Read it before a change.
+
 ## Layout of `telegrind/`
 
 - `config.py` — configuration from the environment and nothing else.
