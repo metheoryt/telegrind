@@ -5,7 +5,8 @@ Python stores each message before any model sees it; an agent later derives fact
 
 How to read it: each rule ends with the test that holds it, or `held by: nothing`. `(live)` is a test on a real agent,
 not in the normal run; `(wording)` only checks that the agent's prompt says it. A login and a date mark what a person
-decided; **an unmarked line was inferred by an agent: check it before you rely on it.** `SPEC.md` is the law.
+decided; `not built: #N` means the code does not do it yet. **An unmarked line was inferred by an agent: check it
+before you rely on it.** `SPEC.md` is the law.
 
 ## Person
 An allowed Telegram user with a private chat. Has one log, one set of facts, one lane of turns.
@@ -63,11 +64,14 @@ Job states: pending → done | failed | too_long | skipped (no key). A restart r
   `test_voice.py::test_a_note_replying_to_the_bot_is_asked_once_transcribed`
 - ❤ on the quote counts as ❤ on the note; every other reaction on a bot message is ignored (REQ-REACT-1).
   `test_app.py::test_heart_on_a_voice_note_and_on_its_transcript_quote`
+- ❤ on any other bot message is ignored, also when it replies to a note (metheoryt, 2026-12-18). Held by: nothing; not built: #8.
+- A note deleted before its transcript came is not asked (metheoryt, 2026-12-18). Held by: nothing; not built: #8.
 - ❤ put before the transcript waits for it (metheoryt, 2026-10-17). `test_app.py::test_heart_before_the_transcript_waits_for_it`
 
 ## Attachment
 A photo or document of an entry, kept as `media/<sha256>`. Code: `media.py`.
 Job states: pending → stored | failed | too_large. A restart resumes a pending one.
+- Voice audio is not kept here (metheoryt, 2026-12-18). Held by: nothing.
 - The entry is stored whether or not its file arrives. `test_media.py::test_download_retries_with_backoff_then_fails`
 
 ## Turn
@@ -95,6 +99,8 @@ answer, only a one-line **digest**. Code: `editor.py`, `Agent.answer`.
   `test_agent.py::test_data_asked_to_be_shown_is_the_answer_and_the_editor_keeps_it` (wording)
 - A digest is posted only when the pass changed something.
   `test_agent.py::test_pass_posts_the_digest_only_when_processed_changed`
+- Any change counts, an edited entry derived again included (metheoryt, 2026-12-18). Held by: nothing; not built: #9.
+- The bot's fixed sentences use neither «ты» nor «вы» (metheoryt, 2026-12-18). Held by: nothing; not built: #10.
 
 ## Control
 The one thing an answer asks with: an **offer** (one button), a **form** (tick buttons) or a **poll**. Kept as events on
@@ -114,6 +120,7 @@ schema (metheoryt, 2026-10-15). Code: `agent/CLAUDE.md` writes, `facts.py` reads
   `test_scope.py::test_facts_sqlite_is_opened_read_only_only`, `test_facts.py::test_a_locked_file_is_unavailable_not_empty`
 - Deriving an entry again replaces its rows. `test_live_gate.py::test_correction_becomes_a_rule` (live, in part)
 - Amounts in different currencies are never summed into one number. Held by: nothing.
+- A bank statement comes as PDF or CSV, not XLSX (metheoryt, 2026-12-18). Held by: nothing; not built: #11.
 - Money moved between the person's own accounts is a transfer, never an expense. Held by: nothing.
 
 ## Reminder
@@ -123,12 +130,10 @@ Code: `reminders.py`. REQ-REMIND.
 States: offered → open → done; offered → done when declined. A one-off row stays open after it is sent.
 - It exists only because the person asked or accepted an offer (metheoryt, 2026-10-18). Held by: nothing.
 - An offered one is never sent. `test_reminders.py::test_facts_reads_only_open_reminders`
+- Moved to a later hour of the same day, it goes out again (metheoryt, 2026-12-18). Held by: nothing; not built: #7.
+- A missed one-off goes out until the end of the next day (metheoryt, 2026-12-18).
+  `test_reminders.py::test_due_now` (in part: not at the day's end)
 - It counts as sent only once the message is out. `test_reminders.py::test_a_failed_send_is_retried_on_the_next_tick`
 
 ## Open questions
-Asked in the pull request that added this file; until answered, none of them is a rule.
-- Does a reminder moved to a later hour of the same day go out again?
-- Is ❤ on a bot message that replies to a voice note, but is not its transcript quote, ignored?
-- Is a voice reply to the bot still a question when the person deleted it before the transcript came?
-- Does a pass that only derived an edited entry again post its digest?
-- Do the bot's fixed sentences say «ты» to a person who has not chosen it?
+None now. The five first listed here were answered on 2026-12-18; their fixes are in #7-#10.
