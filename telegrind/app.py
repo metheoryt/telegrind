@@ -270,10 +270,11 @@ class App:
     async def on_transcript(self, uid: int, message_id: int) -> None:
         """REQ-VOICE-7: a transcribed note that would be a question as text is asked now; its heart comes off,
         as a question was never a log entry. A note under ❤ is already asked by the ❤ path. REQ-VOICE-8: a job
-        that ended with no transcript tells a note replying to the bot so, as the ❤ path does."""
+        that ended with no transcript tells a note replying to the bot so, as the ❤ path does. A note deleted
+        before its transcript came gets neither: deleting it took the question back."""
         store = self.log_for(uid)
         entry = store.entry(message_id)
-        if entry is None or entry.addressed_at is not None:
+        if entry is None or entry.addressed_at is not None or entry.deleted_at is not None:
             return
         if not entry.transcript:
             if entry.author == AUTHOR_ME and store.author_of(entry.reply_to) == AUTHOR_BOT:
@@ -301,13 +302,19 @@ class App:
             await self.say(uid, NO_TRANSCRIPT_TEXT if done else SLOW_TRANSCRIPT_TEXT, message_id)
 
     async def _quoted_voice(self, uid: int, message_id: int) -> Entry | None:
-        """The voice note a bot message quotes: a bot message replying to one, outside every answer chain."""
+        """REQ-VOICE-6: the voice note a bot message quotes — a bot message replying to one, outside every answer
+        chain, whose text is a part of that note's transcript as it was posted. A reminder or a fixed sentence
+        replying to the note is not its quote (REQ-TRIGGER-4)."""
+        from telegrind.voice import chunks  # voice imports App: a module-level import here would be a cycle
+
         store = self.log_for(uid)
         sent = store.entry(message_id)
         if sent is None or sent.reply_to is None or await store.chain_of(uid, message_id) is not None:
             return None
         voice = store.entry(sent.reply_to)
-        return voice if voice is not None and voice.kind in VOICE_KINDS and voice.author != AUTHOR_BOT else None
+        if voice is None or voice.kind not in VOICE_KINDS or voice.author == AUTHOR_BOT or not voice.transcript:
+            return None
+        return voice if sent.text in chunks(voice.transcript) else None
 
     async def address(self, uid: int, entry: Entry) -> None:
         """REQ-TRIGGER-4, REQ-VOICE-7: start an addressed turn on a stored entry."""

@@ -270,6 +270,36 @@ async def test_heart_on_a_voice_note_and_on_its_transcript_quote(app):
     assert app.rec.answers == [(7, 10, "сколько я потратил"), (7, 10, "сколько я потратил")]
 
 
+async def test_heart_on_another_bot_reply_to_a_voice_note_is_ignored(app):
+    """REQ-TRIGGER-4, REQ-REACT-1: only the transcript quote stands for the note; ❤ on a reminder or a fixed
+    sentence that replies to the same note starts nothing and leaves the note in the log."""
+    await app.on_message(user_message(voice=15))
+    app.log_for(7).record_transcript(10, raw="raw", text="купить хлеб", cleaned=True, at=1_760_000_001)
+    await app.say(7, "🎙 купить хлеб", reply_to=10)
+    reminder = await app.say(7, "Напоминание: купить хлеб", reply_to=10)
+    fixed = await app.say(7, NO_TRANSCRIPT_TEXT, reply_to=10)
+    await app.on_reaction(reaction(message_id=reminder.message_id, emoji="❤"))
+    await app.on_reaction(reaction(message_id=fixed.message_id, emoji="❤"))
+    await app.drain()
+    assert app.rec.answers == [] and app.log_for(7).entry(10).addressed_at is None
+
+
+@pytest.mark.parametrize("transcript", ["сколько я потратил", None])
+async def test_a_voice_reply_deleted_before_its_transcript_is_not_asked(app, transcript):
+    """REQ-VOICE-7, REQ-VOICE-8: a note the person deleted while it was transcribed is no longer a question:
+    no turn with its transcript, and no fixed sentence when the job ended with none."""
+    sent = await app.say(7, "12 000 тенге", reply_to=None)
+    await app.on_message(user_message(voice=15, reply_to=bot_message(message_id=sent.message_id)))
+    await app.on_reaction(reaction(emoji="💔"))
+    if transcript is not None:
+        app.log_for(7).record_transcript(10, raw="raw", text=transcript, cleaned=True, at=1_760_000_001)
+    said = len(app.bot.texts())
+    await app.on_transcript(7, 10)
+    await app.drain()
+    assert app.rec.answers == [] and len(app.bot.texts()) == said
+    assert app.log_for(7).entry(10).deleted_at is not None
+
+
 async def test_heart_on_a_transcript_quote_takes_the_voice_note_out_of_the_log(app):
     """REQ-TRIGGER-4: ❤ on the quote addresses the note it quotes; taking it off returns the note to the log."""
     await app.on_message(user_message(voice=15))
