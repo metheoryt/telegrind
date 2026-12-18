@@ -138,9 +138,9 @@ async def test_a_failed_send_is_retried_on_the_next_tick(rig):
     app.bot.fail["send_message"] = 1
     at(clock, 21, 10)
     await sched.tick()
-    assert not app.log_for(7).reminder_sent(13, "рассрочка Eurodent", "2026-10-21")
+    assert not app.log_for(7).reminder_sent(13, "рассрочка Eurodent", "2026-10-21", int(now(21, 10).timestamp()))
     await sched.tick()
-    assert app.log_for(7).reminder_sent(13, "рассрочка Eurodent", "2026-10-21")
+    assert app.log_for(7).reminder_sent(13, "рассрочка Eurodent", "2026-10-21", int(now(21, 10).timestamp()))
     await sched.tick()
     assert app.bot.texts() == [PREFIX + "рассрочка Eurodent"] * 2  # the failed call, then the one out
 

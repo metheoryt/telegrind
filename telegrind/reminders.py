@@ -68,7 +68,7 @@ class Reminders:
         self.app, self.agent = app, agent
 
     async def tick(self, uid: int) -> int:
-        """REQ-REMIND-2, REQ-REMIND-3: every row due by now and not yet sent goes out, each once."""
+        """REQ-REMIND-2, REQ-REMIND-3: every row due by now and not sent since its fire time goes out, each once."""
         now = self.agent.local_now(uid)
         try:
             rows = self.agent.facts(uid).reminders()
@@ -80,7 +80,7 @@ class Reminders:
             if (hit := due_now(r, now, self.app.config.remind_hour)) is None:
                 continue
             day, fire = hit
-            if store.reminder_sent(r.entry_id, r.what, day.isoformat()):
+            if store.reminder_sent(r.entry_id, r.what, day.isoformat(), int(fire.timestamp())):
                 continue
             if await self.app.say(uid, text_of(r, fire, now), r.entry_id) is None:
                 continue  # the next tick tries again
