@@ -132,7 +132,8 @@ States: offered → open → done; offered → done when declined. A one-off row
 - An offered one is never sent. `test_reminders.py::test_facts_reads_only_open_reminders`
 - Moved to a later hour of the same day, it goes out again (metheoryt, 2026-12-18).
   `test_reminders.py::test_a_reminder_moved_later_the_same_day_goes_out_again`
-- Moved to an earlier hour after it went out, it stays silent; a log written before this rule sends nothing twice.
+- Moved to an earlier hour after it went out, it stays silent; a log written before this rule sends nothing twice
+  (agent, #12: how #7 was built, not yet confirmed by a person).
   `test_reminders.py::test_a_reminder_moved_earlier_after_it_went_out_stays_silent`,
   `test_reminders.py::test_a_log_from_before_the_fix_sends_nothing_twice`
 - A missed one-off goes out until the end of the next day (metheoryt, 2026-12-18).
