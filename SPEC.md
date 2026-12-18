@@ -82,7 +82,7 @@ person runs with their directory as its working directory.
     CLAUDE.md               the person's own rules; written by the agent only
     log.sqlite              the log; written by Python only (section 3)
     facts.sqlite            the facts; written by the agent only
-    media/<sha256>          downloaded photos, documents, voice files
+    media/<sha256>          downloaded photos and documents; voice audio is not kept
 ```
 
 ### LAYOUT
@@ -117,6 +117,7 @@ one transaction.
 events(id INTEGER PRIMARY KEY, message_id INTEGER NOT NULL, at INTEGER NOT NULL,
        kind TEXT NOT NULL, payload TEXT NOT NULL)
   -- kind: received | edited | stored | transcribed | deleted | restored | bot_sent
+                 --   | addressed | unaddressed | drafted
                  --   | control | pressed | voted | answered | closed
   -- payload: JSON; what arrived, verbatim
 
@@ -801,8 +802,8 @@ vote or form into the next turn's text (REQ-TRIGGER-6, REQ-TRIGGER-7).
   rows of an addressed entry leave it alone.
 - **REQ-REMIND-2** — Python checks every tick. An open row fires on its day
   at its `time`, or at `REMIND_HOUR` (default 10) when it names none or
-  names it badly. A one-off missed while the bot was down still goes out up
-  to a day late, saying when it was due; a monthly row fires only on its
+  names it badly. A one-off missed while the bot was down still goes out
+  until the end of the day after its day, saying when it was due; a monthly row fires only on its
   day. The message is «⏰ » and `what`, replying to the entry that asked.
   No model is called.
 - **REQ-REMIND-3** — The message goes out through the bot's `say`, a
@@ -851,7 +852,8 @@ deploys automatically.
 - **REQ-DEPLOY-3** — Configuration is environment only: `BOT_TOKEN`,
   `ALLOWED_USER_IDS`, `CLAUDE_CODE_OAUTH_TOKEN`, `ELEVENLABS_API_KEY`,
   `DATA_DIR`, `ACCOUNT_HOME`, `DEFAULT_TZ`, `QUIET_HOUR`, `REMIND_HOUR`, `BACKLOG_LIMIT`,
-  `TURN_QUOTA`, `MAX_CONCURRENT`, `EDIT_ANSWERS`. `.env` next to `compose.yml` is gitignored. No secret is
+  `TURN_QUOTA`, `MAX_CONCURRENT`, `EDIT_ANSWERS`, `PASS_TIMEOUT_S`,
+  `QUESTION_TIMEOUT_S` (REQ-TURN-10). `.env` next to `compose.yml` is gitignored. No secret is
   ever logged; `ELEVENLABS_API_KEY` and `BOT_TOKEN` never enter a turn's
   environment.
 - **REQ-DEPLOY-4** — The container runs as an unprivileged user that owns

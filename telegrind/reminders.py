@@ -15,7 +15,8 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-LATE_DAYS = 1  # a one-off missed while the bot was down still goes out, marked late, for this long
+# a one-off missed while the bot was down still goes out, marked late, until the end of this many days after its day
+LATE_DAYS = 1
 PREFIX = "⏰ "
 
 
