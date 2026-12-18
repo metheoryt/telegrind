@@ -102,7 +102,8 @@ answer, only a one-line **digest**. Code: `editor.py`, `Agent.answer`.
   `test_agent.py::test_pass_posts_the_digest_only_when_processed_changed`
 - Any change counts, an edited entry derived again included (metheoryt, 2026-12-18).
   `test_agent.py::test_a_pass_that_only_derived_an_edited_entry_again_posts_the_digest`
-- The bot's fixed sentences use neither «ты» nor «вы» (metheoryt, 2026-12-18). Held by: nothing; not built: #10.
+- The bot's fixed sentences use neither «ты» nor «вы» (metheoryt, 2026-12-18).
+  `test_agent.py::test_no_fixed_sentence_says_ty_or_vy`
 
 ## Control
 The one thing an answer asks with: an **offer** (one button), a **form** (tick buttons) or a **poll**. Kept as events on

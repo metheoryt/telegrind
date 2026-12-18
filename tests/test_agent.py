@@ -4,6 +4,7 @@ import asyncio
 import dataclasses
 import json
 import os
+import re
 import subprocess
 import sys
 import textwrap
@@ -605,23 +606,71 @@ def test_an_edited_answer_never_ends_in_a_period(text, shown):
     assert editor.without_final_period(text) == shown
 
 
-def test_no_fixed_sentence_ends_in_a_period():
-    """REQ-TURN-6: what the bot says in its own words never ends in a period."""
+def fixed_sentences() -> list[str]:
+    """Every sentence the bot sends in its own words, with no model (REQ-TURN-6). A new one goes here."""
     from telegrind import app as app_module
+    from telegrind import reminders as reminders_module
 
-    fixed = [
+    return [
         agent_module.NO_AGENT_TEXT,
         agent_module.QUOTA_TEXT,
         agent_module.FAILED_TEXT,
         agent_module.LONG_TURN_TEXT,
         app_module.NO_TRANSCRIPT_TEXT,
         app_module.SLOW_TRANSCRIPT_TEXT,
-        *(getattr(agent_module.TEXTS, f) for f in ("timeout", "cancelled", "session_lost", "provider_error")),
-        *(getattr(agent_module.TEXTS, f) for f in ("spawn_error", "usage_limit")),
+        reminders_module.LATE_NOTE,
+        *(getattr(agent_module.TEXTS, f.name) for f in dataclasses.fields(agent_module.TEXTS)),
         *(getattr(agent_module.CONTROL_TEXTS, f.name) for f in dataclasses.fields(agent_module.CONTROL_TEXTS)),
     ]
-    assert [t for t in fixed if t.endswith(".")] == []
+
+
+def test_no_fixed_sentence_ends_in_a_period():
+    """REQ-TURN-6: what the bot says in its own words never ends in a period."""
+    assert [t for t in fixed_sentences() if t.endswith(".")] == []
     assert agent_module.REACTIONS.queued == agent_module.REACTIONS.working == "👀"
+
+
+TY_VY = re.compile(
+    r"^(ты|тебя|тебе|тобой|тобою|твой|твоя|твоё|твое|твои|твоего|твоей|твоему|твоим|твоих|твоими|твою"
+    r"|вы|вас|вам|вами|ваш|ваша|ваше|ваши|вашего|вашей|вашему|вашим|ваших|вашими|вашу)$"
+)
+# A verb that speaks to the person ends in и, й, ь or те: «спроси», «попробуй», «поставь», «можешь», «спросите».
+# So does many a noun or infinitive, and no regex tells them apart, so every word with such an ending must be one a
+# person has read and found not to speak to anyone. A new such word fails here: check it, then add it.
+ADDRESSING_END = ("и", "й", "ь", "те")
+NOT_IMPERATIVE = frozenset({
+    "и", "запись", "записи", "нить", "подписки", "кнопкой", "закончились", "получилось",
+    "ответить", "спросить", "начать", "слать", "снять", "поставить", "расшифровать",
+})  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    "said, caught",
+    [
+        ("спроси завтра", True),
+        ("попробуй ещё раз", True),
+        ("сними ❤ и поставь снова", True),
+        ("спросите", True),
+        ("можешь спросить", True),
+        ("вам ответят", True),
+        ("Запись сохранена, можно спросить ещё раз", False),
+    ],
+)
+def test_the_ty_vy_check_catches_an_imperative_and_a_pronoun(said, caught):
+    """REQ-TURN-6: the check below fails on the forms it is there for, not only on pronouns."""
+    assert bool(addressing(said)) is caught
+
+
+def addressing(text: str) -> list[str]:
+    """The words of `text` that speak to the person as «ты» or «вы», or may (an unchecked word with a verb's ending)."""
+    words = re.findall(r"[а-яё]+", text.lower())
+    return [w for w in words if TY_VY.match(w) or (w.endswith(ADDRESSING_END) and w not in NOT_IMPERATIVE)]
+
+
+def test_no_fixed_sentence_says_ty_or_vy():
+    """REQ-TURN-6: Python cannot read whether the person chose «ты» or «вы» (REQ-CONTRACT-11), so no fixed sentence
+    uses either: no pronoun, no second-person verb, no imperative."""
+    assert {t: addressing(t) for t in fixed_sentences() if addressing(t)} == {}
 
 
 # -- controls (REQ-TURN-13, REQ-TURN-14) -----------------------------------------------------------------------------
