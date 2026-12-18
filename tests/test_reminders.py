@@ -43,6 +43,8 @@ def monthly(day, at=None, what="рассрочка Eurodent 341 251 ₸"):
         (once("2026-10-21", "15:30"), now(21, 15, 29), False),
         (once("2026-10-21", "15:30"), now(21, 15, 30), True),
         (once("2026-10-21", "23:00"), now(22, 9), True),  # missed while the bot was down: still goes out
+        (once("2026-10-21"), now(22, 23, 59), True),  # until the end of the next day, 38 hours late here
+        (once("2026-10-21"), now(23, 0), False),
         (once("2026-10-19"), now(21, 10), False),  # older than a day: not dug up
         (once("2026-10-22"), now(21, 23), False),
         (once("до 20 ноября"), now(21, 10), False),
@@ -54,7 +56,8 @@ def monthly(day, at=None, what="рассрочка Eurodent 341 251 ₸"):
     ],
 )
 def test_due_now(r, at, fires):
-    """REQ-REMIND-2: a row fires on its day at its time (or the remind hour); a one-off up to a day late."""
+    """REQ-REMIND-2: a row fires on its day at its time (or the remind hour); a one-off until the end of the next
+    day."""
     assert (due_now(r, at, 10) is not None) is fires
 
 

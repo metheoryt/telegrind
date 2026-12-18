@@ -121,7 +121,8 @@ schema (metheoryt, 2026-10-15). Code: `agent/CLAUDE.md` writes, `facts.py` reads
   `test_scope.py::test_facts_sqlite_is_opened_read_only_only`, `test_facts.py::test_a_locked_file_is_unavailable_not_empty`
 - Deriving an entry again replaces its rows. `test_live_gate.py::test_correction_becomes_a_rule` (live, in part)
 - Amounts in different currencies are never summed into one number. Held by: nothing.
-- A bank statement comes as PDF or CSV, not XLSX (metheoryt, 2026-12-18). Held by: nothing; not built: #11.
+- A bank statement comes as PDF or CSV, not XLSX (metheoryt, 2026-12-18).
+  `test_agent.py::test_contract_promises_neither_xlsx_nor_voice_files` (wording)
 - Money moved between the person's own accounts is a transfer, never an expense. Held by: nothing.
 
 ## Reminder
@@ -138,7 +139,7 @@ States: offered → open → done; offered → done when declined. A one-off row
 - A log written before this rule sends nothing twice.
   `test_reminders.py::test_a_log_from_before_the_fix_sends_nothing_twice`
 - A missed one-off goes out until the end of the next day (metheoryt, 2026-12-18).
-  `test_reminders.py::test_due_now` (in part: not at the day's end)
+  `test_reminders.py::test_due_now`
 - It counts as sent only once the message is out. `test_reminders.py::test_a_failed_send_is_retried_on_the_next_tick`
 
 ## Open questions

@@ -1039,6 +1039,14 @@ def test_contract_names_rows_so_the_person_knows_them_and_offers_lasting_things(
     assert "вещь надолго" in contract and "«Записать утюг в твои\n  вещи? Если помнишь модель, напиши»" in contract
 
 
+def test_contract_promises_neither_xlsx_nor_voice_files():
+    """REQ-CONTRACT-18: the image has no reader for XLSX, so a statement is PDF or CSV; voice audio is never kept in
+    media/ (voice.py sends it to Scribe and drops it), so the contract does not send the agent looking for it."""
+    contract = (ROOT / "agent" / "CLAUDE.md").read_text()
+    assert "XLSX" not in contract and "PDF или CSV" in contract
+    assert "скачанные фото и документы" in contract and "голосовые" not in contract.split("## Журнал")[0]
+
+
 def test_start_is_a_briefing_the_editor_keeps_whole():
     """REQ-CONTRACT-23: /start answers with a short how-to list; the editor keeps every point."""
     contract = (ROOT / "agent" / "CLAUDE.md").read_text()
