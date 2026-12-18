@@ -18,6 +18,7 @@ log = logging.getLogger(__name__)
 # a one-off missed while the bot was down still goes out, marked late, until the end of this many days after its day
 LATE_DAYS = 1
 PREFIX = "⏰ "
+LATE_NOTE = "\n(было на {fire:%d.%m %H:%M})"
 
 
 def occurrence(r: Reminder, today: date) -> date | None:
@@ -61,7 +62,7 @@ def due_now(r: Reminder, now: datetime, default_hour: int) -> tuple[date, dateti
 def text_of(r: Reminder, fire: datetime, now: datetime) -> str:
     """The message: the person's own words; a late one says when it was due."""
     late = now - fire > timedelta(hours=1)
-    return PREFIX + r.what + (f"\n(было на {fire:%d.%m %H:%M})" if late else "")
+    return PREFIX + r.what + (LATE_NOTE.format(fire=fire) if late else "")
 
 
 class Reminders:

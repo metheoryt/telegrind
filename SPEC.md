@@ -468,6 +468,10 @@ the person; by contract it runs a pass first (REQ-CONTRACT-6).
   `tz` set to the person's zone, so a usage-limit failure names the reset
   time in their clock. The sent answer is stored (REQ-LOG-7). No fixed sentence
   the bot sends, and no posted pass digest, ends in a period (the owner's word).
+  No fixed sentence says «ты» or «вы» either, by pronoun, second-person verb
+  or imperative («можно спросить ещё раз», not «попробуй ещё раз»): Python
+  cannot read which the person chose (REQ-CONTRACT-11, REQ-LAYOUT-2). Where
+  Aicha speaks of herself, she stays feminine («не успела»).
 - **REQ-TURN-7** — A pass turn is shown by nothing while it runs. When it
   ends in `Done`, `Done.text` is posted to the chat only if the pass changed
   `processed` (a row added or removed, or any row's `revision`, an edited
