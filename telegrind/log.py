@@ -435,17 +435,21 @@ class Log:
     def turns_since(self, kind: str, since: int) -> int:
         return self.conn.execute("SELECT count(*) FROM turns WHERE kind = ? AND at >= ?", (kind, since)).fetchone()[0]
 
-    def reminder_sent(self, entry_id: int, what: str, day: str) -> bool:
-        """REQ-REMIND-3: whether this reminder went out for this occurrence (a local YYYY-MM-DD)."""
+    def reminder_sent(self, entry_id: int, what: str, day: str, fire: int) -> bool:
+        """REQ-REMIND-3: whether this reminder went out for this occurrence (a local YYYY-MM-DD) at or after its
+        current fire time; one sent before it was moved to a later hour does not count."""
         row = self.conn.execute(
-            "SELECT 1 FROM reminders_sent WHERE entry_id = ? AND what = ? AND day = ?", (entry_id, what, day)
+            "SELECT 1 FROM reminders_sent WHERE entry_id = ? AND what = ? AND day = ? AND at >= ?",
+            (entry_id, what, day, fire),
         ).fetchone()
         return row is not None
 
     def mark_reminder_sent(self, entry_id: int, what: str, day: str, at: int) -> None:
+        """REQ-REMIND-3: record the send; a second send of a moved occurrence moves `at`."""
         with self._tx():
             self.conn.execute(
-                "INSERT OR IGNORE INTO reminders_sent(entry_id, what, day, at) VALUES (?, ?, ?, ?)",
+                "INSERT INTO reminders_sent(entry_id, what, day, at) VALUES (?, ?, ?, ?)"
+                " ON CONFLICT(entry_id, what, day) DO UPDATE SET at = excluded.at",
                 (entry_id, what, day, at),
             )
 

@@ -806,9 +806,13 @@ vote or form into the next turn's text (REQ-TRIGGER-6, REQ-TRIGGER-7).
 - **REQ-REMIND-3** — The message goes out through the bot's `say`, a
   `bot_sent` entry with `parse_mode=None`: its text comes from a table the
   model wrote. Each occurrence is recorded in `log.sqlite`
-  (`reminders_sent`, keyed by entry, text and day) only once the message is
-  out, so a failed send or an unreadable `facts.sqlite` retries on the next
-  tick and nothing goes out twice.
+  (`reminders_sent`, keyed by entry, text and day, with `at` the moment it
+  went out) only once the message is out, so a failed send or an unreadable
+  `facts.sqlite` retries on the next tick and nothing goes out twice. A
+  record covers the occurrence only while it was sent at or after the row's
+  current fire time: moved to a later hour of the same day, the reminder
+  goes out again at the new time (and `at` moves with it); moved to an
+  earlier hour after it went out, it stays silent.
 - **REQ-REMIND-4** — A reply to a reminder is a question like any reply to
   the bot (REQ-TRIGGER-1): «перенеси на завтра», «отмени», «оплатил» reach
   the agent, which updates the row in that turn.
