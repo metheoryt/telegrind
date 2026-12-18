@@ -166,3 +166,67 @@ async def test_a_reply_to_a_reminder_is_a_question(rig):
     store = app.log_for(7)
     sent_id = store.conn.execute("SELECT message_id FROM entries WHERE author = 'bot'").fetchone()[0]
     assert question_text("отмени", reply_to_author=store.author_of(sent_id), author="me") == "отмени"
+
+
+def move(app, entry_id, hhmm):
+    with sqlite3.connect(app.layout.facts_path(7)) as conn:
+        conn.execute("UPDATE reminders SET time = ? WHERE entry_id = ?", (hhmm, entry_id))
+
+
+async def test_a_reminder_moved_later_the_same_day_goes_out_again(rig):
+    """REQ-REMIND-3: sent at 15:30, moved to 20:00, it goes out at 20:00, and once."""
+    app, sched, clock = rig
+    at(clock, 21, 15, 31)
+    await sched.tick()
+    assert app.bot.texts().count(PREFIX + "позвонить Арману") == 1
+    move(app, 12, "20:00")
+    at(clock, 21, 19, 59)
+    await sched.tick()
+    assert app.bot.texts().count(PREFIX + "позвонить Арману") == 1
+    at(clock, 21, 20, 1)
+    await sched.tick()
+    at(clock, 21, 20, 2)
+    await sched.tick()
+    assert app.bot.texts().count(PREFIX + "позвонить Арману") == 2
+
+
+async def test_a_reminder_moved_earlier_after_it_went_out_stays_silent(rig):
+    """REQ-REMIND-3: sent at 15:30, then moved to 12:00 of the same day, nothing goes out again."""
+    app, sched, clock = rig
+    at(clock, 21, 15, 31)
+    await sched.tick()
+    move(app, 12, "12:00")
+    at(clock, 21, 16)
+    await sched.tick()
+    assert app.bot.texts().count(PREFIX + "позвонить Арману") == 1
+
+
+async def test_a_log_from_before_the_fix_sends_nothing_twice(tmp_path):
+    """REQ-REMIND-3: a live log.sqlite whose reminders_sent was written by the old code opens, and what it
+    records as sent does not go out again."""
+    cfg = Config.from_env({"BOT_TOKEN": "t", "ALLOWED_USER_IDS": "7", "DATA_DIR": str(tmp_path / "data")})
+    layout = Layout(cfg.data_dir)
+    layout.log_path(7).parent.mkdir(parents=True, exist_ok=True)
+    sent_at = int(now(21, 15, 31).timestamp())
+    with sqlite3.connect(layout.log_path(7)) as conn:
+        conn.executescript(
+            "CREATE TABLE reminders_sent(entry_id INTEGER NOT NULL, what TEXT NOT NULL, day TEXT NOT NULL,"
+            " at INTEGER NOT NULL, PRIMARY KEY(entry_id, what, day));"
+            f"INSERT INTO reminders_sent VALUES (12, 'позвонить Арману', '2026-10-21', {sent_at});"
+        )
+    with sqlite3.connect(layout.facts_path(7)) as conn:
+        conn.executescript(
+            TABLE + "INSERT INTO reminders VALUES (12, 'позвонить Арману', '2026-10-21', NULL, '15:30', 0, 0);"
+        )
+    clock = {"now": int(now(21, 15, 40).timestamp())}
+    app = App(config=cfg, bot=FakeBot(), layout=layout, clock=lambda: clock["now"])
+    agent = Agent(config=cfg, app=app, engine=None, provider=None)
+
+    async def sleep(_):
+        pass
+
+    try:
+        await Scheduler(app, agent, sleep=sleep).tick()
+        assert app.bot.texts() == []
+    finally:
+        app.close()
