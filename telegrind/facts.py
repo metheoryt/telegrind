@@ -63,11 +63,6 @@ class Facts:
         rows = self._rows("SELECT entry_id, revision FROM processed")
         return {int(entry_id): int(revision) for entry_id, revision in rows}
 
-    def mark(self) -> tuple[int, int]:
-        """(row count, greatest revision) of `processed`: what REQ-TURN-7 compares before and after a pass."""
-        rows = self._rows("SELECT count(*), coalesce(max(revision), 0) FROM processed")
-        return (int(rows[0][0]), int(rows[0][1])) if rows else (0, 0)
-
     def keyterms(self) -> list[str]:
         return [str(term) for (term,) in self._rows("SELECT term FROM keyterms ORDER BY term")]
 

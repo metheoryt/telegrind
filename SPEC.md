@@ -469,8 +469,10 @@ the person; by contract it runs a pass first (REQ-CONTRACT-6).
   the bot sends, and no posted pass digest, ends in a period (the owner's word).
 - **REQ-TURN-7** — A pass turn is shown by nothing while it runs. When it
   ends in `Done`, `Done.text` is posted to the chat only if the pass changed
-  `processed` (its row count or its greatest `revision`), measured by Python
-  before and after; a pass that derived nothing posts nothing. A pass that
+  `processed` (a row added or removed, or any row's `revision`, an edited
+  entry derived again included), measured by Python before and after as the
+  whole map of `entry_id` to `revision`; a pass that derived nothing posts
+  nothing. A pass that
   ends in `Failed` posts nothing and is logged; the tail stays unprocessed and
   the next pass takes it.
 - **REQ-TURN-8** — A person has a quota of question turns per local day

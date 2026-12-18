@@ -99,7 +99,8 @@ answer, only a one-line **digest**. Code: `editor.py`, `Agent.answer`.
   `test_agent.py::test_data_asked_to_be_shown_is_the_answer_and_the_editor_keeps_it` (wording)
 - A digest is posted only when the pass changed something.
   `test_agent.py::test_pass_posts_the_digest_only_when_processed_changed`
-- Any change counts, an edited entry derived again included (metheoryt, 2026-12-18). Held by: nothing; not built: #9.
+- Any change counts, an edited entry derived again included (metheoryt, 2026-12-18).
+  `test_agent.py::test_a_pass_that_only_derived_an_edited_entry_again_posts_the_digest`
 - The bot's fixed sentences use neither «ты» nor «вы» (metheoryt, 2026-12-18). Held by: nothing; not built: #10.
 
 ## Control

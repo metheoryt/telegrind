@@ -196,6 +196,22 @@ async def test_pass_posts_the_digest_only_when_processed_changed(rig, tmp_path):
     assert len(app.bot.texts()) == 1
 
 
+async def test_a_pass_that_only_derived_an_edited_entry_again_posts_the_digest(rig, tmp_path):
+    """REQ-TURN-7 (#9): any change of processed counts. An entry edited from revision 1 to 2 while another holds 5
+    moves neither the row count nor the greatest revision, and the digest is posted all the same."""
+    app, agent, _ = rig
+    await app.on_message(user_message(message_id=10, text="4500 такси"))
+    await app.on_message(user_message(message_id=11, text="1200 кофе"))
+    for n in range(4):
+        await app.on_edit(user_message(message_id=11, text=f"120{n} кофе", edit_date=1_760_000_010 + n))
+    agent.turn_env = turn_env(tmp_path, mode="pass", sleep=0.2)
+    await agent.run_pass(7)
+    assert agent.facts(7).processed() == {10: 1, 11: 5} and len(app.bot.texts()) == 1
+    await app.on_edit(user_message(message_id=10, text="4600 такси", edit_date=1_760_000_100))
+    await agent.run_pass(7)
+    assert agent.facts(7).processed() == {10: 2, 11: 5} and len(app.bot.texts()) == 2
+
+
 @pytest.mark.parametrize("failing", ["every", "at_start", "after"])
 async def test_pass_with_unreadable_facts_posts_nothing(rig, tmp_path, monkeypatch, caplog, failing):
     """REQ-TURN-7 without a reading: a pass whose before or after mark cannot be read posts no digest and logs.
@@ -204,7 +220,7 @@ async def test_pass_with_unreadable_facts_posts_nothing(rig, tmp_path, monkeypat
     app, agent, _ = rig
     await app.on_message(user_message(text="4500 такси"))
     agent.turn_env = turn_env(tmp_path, mode="pass", sleep=0.2)  # the pass does change processed
-    real_mark, calls = Facts.mark, []
+    real_mark, calls = Facts.processed, []
 
     def mark(self):
         calls.append(1)
@@ -213,7 +229,7 @@ async def test_pass_with_unreadable_facts_posts_nothing(rig, tmp_path, monkeypat
             raise FactsUnavailable("OperationalError")
         return real_mark(self)
 
-    monkeypatch.setattr(Facts, "mark", mark)
+    monkeypatch.setattr(Facts, "processed", mark)
     await agent.run_pass(7)
     assert len(calls) == 3  # entry, Started, after: the turn ran
     assert app.bot.texts() == []
@@ -325,7 +341,7 @@ async def test_pass_queued_behind_a_question_measures_from_its_own_start(rig, tm
     await agent.passes[7]
     await app.drain()
     assert len(records(tmp_path)) == 2
-    assert agent.facts(7).mark() != (0, 0)  # the question did change processed
+    assert agent.facts(7).processed() != {}  # the question did change processed
     assert app.bot.texts() == [ANSWER]  # the question's answer, and no digest
 
 
