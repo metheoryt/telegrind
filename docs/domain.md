@@ -56,7 +56,8 @@ with ❤). Code: `triggers.py`, `App.address`. REQ-TRIGGER.
 
 ## Voice note
 An entry whose text is its **transcript**, once there is one. The bot posts the transcript as a **transcript quote**: a
-bot message replying to the note, outside every chain. Other bot messages can reply to a note too and are not quotes.
+bot message replying to the note, outside every chain, whose text is a part of the note's transcript as posted. Other
+bot messages can reply to a note too and are not quotes.
 Code: `voice.py`, `App.on_transcript`, `App._quoted_voice`. REQ-VOICE.
 
 Job states: pending → done | failed | too_long | skipped (no key). A restart resumes a pending one.
@@ -64,8 +65,10 @@ Job states: pending → done | failed | too_long | skipped (no key). A restart r
   `test_voice.py::test_a_note_replying_to_the_bot_is_asked_once_transcribed`
 - ❤ on the quote counts as ❤ on the note; every other reaction on a bot message is ignored (REQ-REACT-1).
   `test_app.py::test_heart_on_a_voice_note_and_on_its_transcript_quote`
-- ❤ on any other bot message is ignored, also when it replies to a note (metheoryt, 2026-12-18). Held by: nothing; not built: #8.
-- A note deleted before its transcript came is not asked (metheoryt, 2026-12-18). Held by: nothing; not built: #8.
+- ❤ on any other bot message is ignored, also when it replies to a note (metheoryt, 2026-12-18).
+  `test_app.py::test_heart_on_another_bot_reply_to_a_voice_note_is_ignored`
+- A note deleted before its transcript came is not asked (metheoryt, 2026-12-18).
+  `test_app.py::test_a_voice_reply_deleted_before_its_transcript_is_not_asked`
 - ❤ put before the transcript waits for it (metheoryt, 2026-10-17). `test_app.py::test_heart_before_the_transcript_waits_for_it`
 
 ## Attachment

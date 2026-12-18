@@ -152,6 +152,21 @@ async def test_a_spoken_question_starts_no_turn_by_itself(rig, tmp_path):
     assert "question" not in schema[schema.index("--json-schema") + 1]
 
 
+async def test_heart_on_the_posted_quote_asks_the_note(rig, tmp_path):
+    """REQ-VOICE-6, REQ-TRIGGER-4: the quote as the job posts it is recognised as the note's quote, so ❤ on it asks
+    the note with its transcript."""
+    app = rig
+    out = ask_text()
+    await app.on_message(user_message(voice=15))
+    await app.drain()
+    quote_id = app.log_for(7).conn.execute("SELECT message_id FROM entries WHERE author = 'bot'").fetchone()[0]
+    await app.on_reaction(reaction(message_id=quote_id, emoji="❤"))
+    await app.drain()
+    turns = [r for r in records(tmp_path) if "--json-schema" not in r["argv"]]
+    assert len(turns) == 1 and out["text"] in turns[0]["prompt"]
+    assert app.log_for(7).entry(10).addressed_at is not None
+
+
 async def test_heart_before_the_transcript_asks_once_it_arrives(rig, tmp_path):
     """REQ-VOICE-7: ❤ put while the note is still being transcribed waits for the transcript and asks with it."""
     app = rig

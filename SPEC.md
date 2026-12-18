@@ -318,12 +318,20 @@ in the chat as a quote, so the person sees what the bot heard.
   note, as one or more quote messages (`blockquote`, or
   `expandable_blockquote` above 500 characters), split at 4096 UTF-16 units
   between paragraphs, else between words, each part prefixed «🎙 ». The post
-  is a `bot_sent` event like any other.
+  is a `bot_sent` event like any other. A bot message is the note's
+  **transcript quote** when it replies to the note, stands outside every
+  answer chain, and its text is one of these parts of the note's transcript;
+  any other bot message replying to a note (a reminder, a fixed sentence) is
+  not. The quote is recognised by its text, so the cut and the prefix are a
+  stored format: changing either stops older quotes being recognised, and
+  such a change first marks the quote with an event when it is posted.
 - **REQ-VOICE-7** — Voice is a layer above text: once transcribed, a note
   is treated as a text message whose text is the clean transcript. A note
   that replies to a bot message is a question (REQ-TRIGGER-1), asked with
   the transcript right after the quote is posted; its heart comes off, as a
-  text question has none. Any other note starts no turn by itself. ❤ on the
+  text question has none. A note the person deleted (REQ-REACT-1) before
+  its transcript came is not asked: deleting it took the question back. Any
+  other note starts no turn by itself. ❤ on the
   note, or on its transcript quote, addresses it (REQ-TRIGGER-4) with the
   clean transcript as the text, and a note under ❤ is asked once, not again
   as a reply. ❤ put before the transcript exists waits for
@@ -335,9 +343,9 @@ in the chat as a quote, so the person sees what the bot heard.
   attempts; a failure that persists is recorded in `voice_jobs` with its
   reason, and the entry stays with no transcript. The person is told nothing
   — the missing quote says it — unless the note would have been a question
-  (it replies to a bot message, REQ-VOICE-7): a note that ends with no
-  transcript (failed, too long, no key) is then answered with the same fixed
-  sentence as under ❤.
+  (it replies to a bot message and is not deleted, REQ-VOICE-7): a note that
+  ends with no transcript (failed, too long, no key) is then answered with
+  the same fixed sentence as under ❤.
 
 ---
 
@@ -372,8 +380,9 @@ that storing a log entry costs no model call and no subscription.
   it: an agent turn starts with the entry's text (the clean transcript for a
   voice note) as the question. Only putting it counts (`televibe`'s
   `reaction_added`, its SPEC section 13): keeping or removing ❤ starts
-  nothing. ❤ on the bot's transcript quote addresses the voice note it
-  quotes; ❤ on any other bot message is ignored. Putting ❤ is an `addressed`
+  nothing. ❤ on the bot's transcript quote (REQ-VOICE-6) addresses the voice
+  note it quotes; ❤ on any other bot message is ignored, also one that
+  replies to a voice note. Putting ❤ is an `addressed`
   event and taking it off an `unaddressed` one, on the addressed entry (the
   voice note, for ❤ on its quote); only ❤ itself changing counts, so another
   emoji beside it changes nothing. An addressed entry is a request to the
