@@ -43,7 +43,7 @@ def monthly(day, at=None, what="рассрочка Eurodent 341 251 ₸"):
         (once("2026-10-21", "15:30"), now(21, 15, 29), False),
         (once("2026-10-21", "15:30"), now(21, 15, 30), True),
         (once("2026-10-21", "23:00"), now(22, 9), True),  # missed while the bot was down: still goes out
-        (once("2026-10-21"), now(22, 23, 59), True),  # until the end of the next day, 38 hours late here
+        (once("2026-10-21"), now(22, 23, 59), True),  # until the end of the next day, until 23:59 there
         (once("2026-10-21"), now(23, 0), False),
         (once("2026-10-19"), now(21, 10), False),  # older than a day: not dug up
         (once("2026-10-22"), now(21, 23), False),

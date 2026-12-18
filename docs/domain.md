@@ -71,7 +71,8 @@ Job states: pending → done | failed | too_long | skipped (no key). A restart r
 ## Attachment
 A photo or document of an entry, kept as `media/<sha256>`. Code: `media.py`.
 Job states: pending → stored | failed | too_large. A restart resumes a pending one.
-- Voice audio is not kept here (metheoryt, 2026-12-18). Held by: nothing.
+- Voice audio is not kept here (metheoryt, 2026-12-18).
+  `test_agent.py::test_contract_promises_neither_xlsx_nor_voice_files` (wording)
 - The entry is stored whether or not its file arrives. `test_media.py::test_download_retries_with_backoff_then_fails`
 
 ## Turn
