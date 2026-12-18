@@ -399,10 +399,12 @@ class Agent:
         return True
 
     @staticmethod
-    def _mark(uid: int, facts: Facts, when: str) -> tuple[int, int] | None:
-        """facts.mark(), or None when facts.sqlite cannot be read now: the change is then unknown."""
+    def _mark(uid: int, facts: Facts, when: str) -> dict[int, int] | None:
+        """All of `processed` (entry → revision), what REQ-TURN-7 compares before and after a pass; or None when
+        facts.sqlite cannot be read now: the change is then unknown. A count and a greatest revision would miss an
+        edited entry derived again while another holds a greater revision (#9)."""
         try:
-            return facts.mark()
+            return facts.processed()
         except FactsUnavailable as exc:
             log.warning("user %d: facts.sqlite unavailable (%s) %s; change unknown", uid, exc.reason, when)
             return None

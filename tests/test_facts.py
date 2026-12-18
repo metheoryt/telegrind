@@ -21,7 +21,6 @@ def test_absent_file_reads_as_empty(tmp_path):
     facts = Facts(tmp_path / "facts.sqlite")
     assert not facts.exists()
     assert facts.processed() == {}
-    assert facts.mark() == (0, 0)
     assert facts.keyterms() == []
     assert facts.tz() is None
     assert not (tmp_path / "facts.sqlite").exists()
@@ -42,7 +41,6 @@ def test_reads_the_three_tables(tmp_path):
     facts = Facts(tmp_path / "facts.sqlite")
     assert facts.exists()
     assert facts.processed() == {10: 1, 11: 3}
-    assert facts.mark() == (2, 3)
     assert facts.keyterms() == ["Kaspi", "такси"]
     assert facts.tz() == "Asia/Bangkok"
 
@@ -54,7 +52,6 @@ def test_missing_tables_are_empty_not_errors(tmp_path):
     assert facts.processed() == {}
     assert facts.keyterms() == []
     assert facts.tz() is None
-    assert facts.mark() == (0, 0)
 
 
 def test_opens_read_only(tmp_path):
@@ -70,7 +67,7 @@ def test_opens_read_only(tmp_path):
 
 
 def _all_reads(facts: Facts) -> list:
-    return [facts.processed, facts.mark, facts.keyterms, facts.tz, facts.reminders]
+    return [facts.processed, facts.keyterms, facts.tz, facts.reminders]
 
 
 def test_a_hot_journal_is_unavailable_not_empty(tmp_path):
@@ -121,4 +118,4 @@ def test_a_locked_file_is_unavailable_not_empty(tmp_path):
     finally:
         writer.execute("ROLLBACK")
         writer.close()
-    assert Facts(path).mark() == (0, 0)  # once released, the same file reads normally
+    assert Facts(path).processed() == {}  # once released, the same file reads normally
